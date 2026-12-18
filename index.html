@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O‘quvchilar reytingi</title>
+<style>
+:root { --ink: #14213d; --bg: #eef1f8; --sheet: #fff; --line: #e1e6f2; --blue: #3447d4; --gold: #ffc43d; --red: #c8283c; --green: #127a52; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1040px; margin: auto; padding: 24px 16px 48px; }
+header { background: var(--blue); color: #fff; border-radius: 20px; padding: 28px 28px 0; }
+h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.02em; }
+#stats { margin: 8px 0 0; }
+#podium { display: flex; justify-content: center; align-items: flex-end; gap: 10px; min-height: 24px; margin-top: 20px; }
+.place { flex: 1; max-width: 220px; min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.place div { margin-top: 6px; border-radius: 12px 12px 0 0; background: #fff; color: var(--ink); font-size: 2rem; font-weight: 800; display: grid; place-content: center; }
+.p1 { order: 2; } .p1 div { height: 130px; background: var(--gold); }
+.p2 { order: 1; } .p2 div { height: 100px; }
+.p3 { order: 3; } .p3 div { height: 76px; }
+form, .tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 20px 0; }
+form { background: var(--sheet); padding: 20px; border-radius: 16px; }
+label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; min-width: 0; font-size: .85rem; font-weight: 600; }
+input, select, button { font: inherit; min-width: 0; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--sheet); color: var(--ink); }
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--blue); }
+#save { background: var(--blue); border-color: var(--blue); color: #fff; }
+#search { flex: 1; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.scroll { overflow-x: auto; background: var(--sheet); border-radius: 16px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { font-size: .85rem; color: #56627f; }
+th[tabindex] { cursor: pointer; }
+tbody tr:hover { background: #f5f7ff; }
+.total { font-weight: 800; }
+.total::after { content: ""; display: block; width: 90px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--blue) calc(var(--score) * 1%), var(--line) 0); }
+.badge { display: inline-block; width: 32px; line-height: 32px; border-radius: 50%; text-align: center; color: #fff; font-weight: 800; }
+.g5 { background: var(--green); } .g4 { background: var(--blue); } .g3 { background: #8a5a00; } .g2 { background: var(--red); }
+td button { padding: 4px 10px; margin-right: 6px; font-size: .85rem; }
+#empty { text-align: center; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.charts section { background: var(--sheet); border-radius: 16px; padding: 16px 20px; }
+.charts h2 { font-size: 1rem; margin: 0 0 8px; }
+.bar { display: grid; grid-template-columns: 70px 1fr 40px; gap: 8px; align-items: center; margin: 6px 0; }
+.bar i { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--blue) var(--w), var(--line) 0); }
+.file { position: relative; flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; font-size: 1rem; color: #fff; background: linear-gradient(135deg, #3447d4, #7a3fd1); cursor: pointer; transition: filter .2s, transform .1s; }
+.file:hover { filter: brightness(1.15); }
+.file:active { transform: scale(.97); }
+.file:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+.file svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.file input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+body.dark { --ink: #e8ecfa; --bg: #0f1530; --sheet: #1a2244; --line: #323c66; }
+body.dark header, body.dark .place div { color: #fff; }
+body.dark .place div { background: #323c66; }
+body.dark .p1 div { background: var(--gold); color: #14213d; }
+body.dark th { color: #b4bddd; }
+body.dark tbody tr:hover { background: #232d57; }
+@media print { form, .tools, td:last-child, th:last-child { display: none; } body { background: #fff; } * { print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>O‘quvchilar reytingi</h1>
+    <p id="stats"></p>
+    <div id="podium"></div>
+  </header>
+
+  <form id="form">
+    <label>F.I.Sh.<input id="name" required maxlength="60"></label>
+    <label>Sinf / guruh<input id="group" required maxlength="20"></label>
+    <label>Joriy (0–30)<input id="jn" type="number" min="0" max="30" step="0.1" required></label>
+    <label>Oraliq (0–20)<input id="on" type="number" min="0" max="20" step="0.1" required></label>
+    <label>Yakuniy (0–50)<input id="yn" type="number" min="0" max="50" step="0.1" required></label>
+    <button id="save">Qo‘shish</button>
+    <button type="button" id="cancel" hidden>Bekor qilish</button>
+  </form>
+
+  <div class="tools">
+    <input id="search" type="search" placeholder="Ism bo‘yicha qidirish" aria-label="Qidirish">
+    <select id="filter" aria-label="Guruh"></select>
+    <button type="button" id="export">CSV yuklab olish</button>
+  </div>
+
+  <div class="tools">
+    <button type="button" id="theme">Tungi rejim</button>
+    <button type="button" id="backup">Zaxira olish</button>
+    <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 20h16"/></svg>Zaxiradan tiklash<input id="restore" type="file" accept=".json"></label>
+    <button type="button" id="demo">Namuna qo‘shish</button>
+    <button type="button" id="print">Chop etish</button>
+  </div>
+
+  <div class="charts">
+    <section><h2>Baholar taqsimoti</h2><div id="grades"></div></section>
+    <section><h2>Guruhlarning o‘rtacha bali</h2><div id="groups"></div></section>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <thead><tr><th>O‘rin</th><th>F.I.Sh.</th><th>Guruh</th><th>Joriy</th><th>Oraliq</th><th>Yakuniy</th><th>Jami</th><th>Baho</th><th>Amallar</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p id="empty">Hozircha o‘quvchi yo‘q. Yuqoridagi shakl orqali qo‘shing.</p>
+</main>
+
+<script>
+// Qo'shimcha funksiyalar
+const el = (id) => document.getElementById(id);
+const KEYS = ["rank", "name", "group", "jn", "on", "yn", "total", "total"];
+let sortKey = null, sortDir = 1;
+
+function sortList(list) {
+  if (!sortKey) return list;
+  const val = (s) => (sortKey === "total" ? total(s) : s[sortKey]);
+  return [...list].sort((a, b) => sortDir *
+    (typeof val(a) === "string" ? val(a).localeCompare(val(b)) : val(a) - val(b)));
+}
+
+// Ustun sarlavhasini bosib saralash
+document.querySelectorAll("th").forEach((th, i) => {
+  if (!KEYS[i]) return;
+  th.tabIndex = 0;
+  th.title = "Saralash uchun bosing";
+  th.onclick = () => {
+    sortDir = sortKey === KEYS[i] ? -sortDir : 1;
+    sortKey = KEYS[i];
+    render();
+  };
+  th.onkeydown = (e) => { if (e.key === "Enter") th.onclick(); };
+});
+
+function bars(target, items, max) {
+  el(target).replaceChildren(...items.map(([label, value]) => {
+    const row = document.createElement("div");
+    row.className = "bar";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const track = document.createElement("i");
+    track.style.setProperty("--w", (max ? (value / max) * 100 : 0) + "%");
+    const num = document.createElement("b");
+    num.textContent = value;
+    row.append(name, track, num);
+    return row;
+  }));
+}
+
+document.addEventListener("rendered", () => {
+  bars("grades", [5, 4, 3, 2].map((g) => [g + " baho", students.filter((s) => grade(total(s)) === g).length]), students.length);
+  const groups = [...new Set(students.map((s) => s.group))].sort();
+  bars("groups", groups.map((g) => {
+    const list = students.filter((s) => s.group === g);
+    return [g, Number((list.reduce((a, s) => a + total(s), 0) / list.length).toFixed(1))];
+  }), 100);
+});
+
+// Tungi va kunduzgi rejim
+const setTheme = (dark) => {
+  document.body.classList.toggle("dark", dark);
+  el("theme").textContent = dark ? "Kunduzgi rejim" : "Tungi rejim";
+};
+let dark = false;
+try { dark = localStorage.getItem("reyting-dark") === "1"; } catch {}
+setTheme(dark);
+el("theme").onclick = () => {
+  dark = !dark;
+  setTheme(dark);
+  try { localStorage.setItem("reyting-dark", dark ? "1" : "0"); } catch {}
+};
+
+// Zaxira nusxa
+el("backup").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(students, null, 2)], { type: "application/json" }));
+  a.download = "reyting-zaxira.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+const valid = (s) => s && typeof s.name === "string" && typeof s.group === "string" &&
+  [["jn", 30], ["on", 20], ["yn", 50]].every(([k, max]) => typeof s[k] === "number" && s[k] >= 0 && s[k] <= max);
+
+el("restore").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data.every(valid)) throw new Error();
+    if (!confirm("Hozirgi ro‘yxat fayldagi ro‘yxat bilan almashtirilsinmi?")) return;
+    students = data.map((s, i) => ({ ...s, id: Date.now() + i }));
+    persist(); reset(); render();
+  } catch { alert("Fayl noto‘g‘ri. Ilovadan olingan zaxira faylini tanlang."); }
+};
+
+// Sinov uchun namunaviy ma'lumot
+el("demo").onclick = () => {
+  if (students.length) return alert("Namuna faqat bo‘sh ro‘yxatga qo‘shiladi.");
+  students = [["Aliyev Sardor", "9-A", 28, 18, 47], ["Karimova Madina", "9-B", 29, 19, 48],
+    ["Toshev Jasur", "9-A", 22, 14, 36], ["Rahimova Nilufar", "9-B", 25, 16, 40],
+    ["Usmonov Bekzod", "9-A", 15, 9, 28]]
+    .map(([name, group, jn, on, yn], i) => ({ id: Date.now() + i, name, group, jn, on, yn }));
+  persist(); render();
+};
+
+el("print").onclick = () => window.print();
+</script>
+
+<script>
+// Asosiy kod
+const KEY = "reyting-students";
+const $ = (id) => document.getElementById(id);
+const fields = ["name", "group", "jn", "on", "yn"];
+let editId = null;
+let students = [];
+try { students = JSON.parse(localStorage.getItem(KEY)) || []; } catch { students = []; }
+
+const total = (s) => Math.round((s.jn + s.on + s.yn) * 10) / 10;
+// Baho chegaralari: kerak bo'lsa shu yerda o'zgartiring
+const grade = (t) => (t >= 90 ? 5 : t >= 70 ? 4 : t >= 60 ? 3 : 2);
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(students)); }
+  catch { alert("Ma'lumot saqlanmadi: brauzer xotirasi mavjud emas."); }
+}
+
+// Teng ballga teng o'rin beriladi
+function ranked(list) {
+  const sorted = [...list].sort((a, b) => total(b) - total(a));
+  return sorted.map((s) => ({ ...s, rank: sorted.findIndex((x) => total(x) === total(s)) + 1 }));
+}
+
+// Guruh tanlansa, o'rin shu guruh ichida hisoblanadi
+function visible() {
+  const group = $("filter").value;
+  const q = $("search").value.trim().toLowerCase();
+  return ranked(students.filter((s) => !group || s.group === group))
+    .filter((s) => s.name.toLowerCase().includes(q));
+}
+
+function cell(row, text, cls) {
+  const td = row.insertCell();
+  td.textContent = text;
+  if (cls) td.className = cls;
+  return td;
+}
+
+function button(parent, text, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = text;
+  b.onclick = onClick;
+  parent.append(b);
+}
+
+function render() {
+  const selected = $("filter").value;
+  const groups = [...new Set(students.map((s) => s.group))].sort();
+  $("filter").replaceChildren(new Option("Barcha guruhlar", ""), ...groups.map((g) => new Option(g, g)));
+  $("filter").value = groups.includes(selected) ? selected : "";
+
+  const list = sortList(visible());
+  $("rows").replaceChildren();
+  for (const s of list) {
+    const row = $("rows").insertRow();
+    [s.rank, s.name, s.group, s.jn, s.on, s.yn].forEach((v) => cell(row, v));
+    cell(row, total(s), "total").style.setProperty("--score", total(s));
+    const badge = document.createElement("span");
+    badge.className = "badge g" + grade(total(s));
+    badge.textContent = grade(total(s));
+    cell(row, "").append(badge);
+    const actions = cell(row, "");
+    button(actions, "Tahrirlash", () => edit(s.id));
+    button(actions, "O‘chirish", () => remove(s.id));
+  }
+
+  // Shohsupa: tanlangan guruhdagi eng yuqori 3 natija
+  const group = $("filter").value;
+  const top = ranked(students.filter((s) => !group || s.group === group)).slice(0, 3);
+  $("podium").replaceChildren(...top.map((s, i) => {
+    const place = document.createElement("section");
+    place.className = "place p" + (i + 1);
+    const name = document.createElement("strong");
+    name.textContent = `${s.name} (${total(s)})`;
+    const step = document.createElement("div");
+    step.textContent = s.rank;
+    place.append(name, step);
+    return place;
+  }));
+
+  $("empty").hidden = list.length > 0;
+  $("empty").textContent = students.length
+    ? "Qidiruvga mos o‘quvchi topilmadi."
+    : "Hozircha o‘quvchi yo‘q. Yuqoridagi shakl orqali qo‘shing.";
+
+  const n = students.length;
+  const avg = n ? (students.reduce((a, s) => a + total(s), 0) / n).toFixed(1) : 0;
+  const passed = students.filter((s) => total(s) >= 60).length;
+  $("stats").textContent = `Jami: ${n} nafar. O‘rtacha ball: ${avg}. O‘zlashtirgan: ${passed} nafar.`;
+  document.dispatchEvent(new Event("rendered"));
+}
+
+function reset() {
+  editId = null;
+  $("form").reset();
+  $("save").textContent = "Qo‘shish";
+  $("cancel").hidden = true;
+}
+
+function edit(id) {
+  const s = students.find((x) => x.id === id);
+  editId = id;
+  fields.forEach((f) => ($(f).value = s[f]));
+  $("save").textContent = "Saqlash";
+  $("cancel").hidden = false;
+  $("name").focus();
+}
+
+function remove(id) {
+  if (!confirm("O‘quvchi o‘chirilsinmi?")) return;
+  students = students.filter((s) => s.id !== id);
+  if (editId === id) reset();
+  persist();
+  render();
+}
+
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  const s = {
+    id: editId ?? Date.now(),
+    name: $("name").value.trim(),
+    group: $("group").value.trim(),
+    jn: Number($("jn").value),
+    on: Number($("on").value),
+    yn: Number($("yn").value),
+  };
+  if (!s.name || !s.group) return alert("Ism va guruhni kiriting.");
+  students = editId === null ? [...students, s] : students.map((x) => (x.id === editId ? s : x));
+  persist();
+  reset();
+  render();
+};
+
+$("export").onclick = () => {
+  // Formulaga o'xshash matn Excel'da bajarilib ketmasligi uchun
+  const safe = (v) => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const data = [["O'rin", "F.I.Sh.", "Guruh", "Joriy", "Oraliq", "Yakuniy", "Jami", "Baho"],
+    ...visible().map((s) => [s.rank, s.name, s.group, s.jn, s.on, s.yn, total(s), grade(total(s))])];
+  const csv = "\uFEFF" + data.map((r) => r.map(safe).join(";")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "reyting.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$("cancel").onclick = reset;
+$("search").oninput = render;
+$("filter").onchange = render;
+render();
+</script>
+</body>
+</html>
